@@ -85,7 +85,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---- viewer ---- */
 .viewer { flex: 1; overflow: auto; background: var(--viewer); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; position: relative; }
 .viewer.drop { outline: 3px dashed var(--accent2); outline-offset: -8px; }
-.page { position: relative; background: #fff; box-shadow: 0 3px 14px rgba(0,0,0,.45); }
+.page { position: relative; flex: 0 0 auto; background: #fff; box-shadow: 0 3px 14px rgba(0,0,0,.45); }
 .pg-canvas { display: block; position: absolute; inset: 0; }
 .pg-svg { position: absolute; top: 0; left: 0; touch-action: none; }
 .pg-num { position: absolute; bottom: 4px; right: 6px; font-size: 10px; color: rgba(0,0,0,.5); background: rgba(255,255,255,.6); padding: 0 4px; border-radius: 3px; pointer-events: none; }

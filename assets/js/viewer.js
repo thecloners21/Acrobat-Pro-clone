@@ -20,7 +20,7 @@ export function mount(el) {
 export function rebuild() {
   if (!state.pdf) return;
   if (io) io.disconnect();
-  viewerEl.innerHTML = '';
+  viewerEl.querySelectorAll('.page').forEach(n => n.remove());  // preserva #empty
   pages = [];
   io = new IntersectionObserver(onIO, { root: viewerEl, rootMargin: '600px 0px' });
 
