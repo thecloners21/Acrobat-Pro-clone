@@ -47,9 +47,12 @@ async function drawAnnots(page, list, ctx) {
             maxWidth: a.w || undefined,
           });
           break;
-        case 'highlight':
-          page.drawRectangle({ x: a.x, y: H - a.y - a.h, width: a.w, height: a.h, color, opacity: 0.35 });
+        case 'highlight': {
+          const opts = { x: a.x, y: H - a.y - a.h, width: a.w, height: a.h, color, opacity: 0.4 };
+          if (PDFLib().BlendMode) opts.blendMode = PDFLib().BlendMode.Multiply;
+          page.drawRectangle(opts);
           break;
+        }
         case 'redact':
           page.drawRectangle({ x: a.x, y: H - a.y - a.h, width: a.w, height: a.h, color: rgb(0, 0, 0), opacity: 1 });
           break;

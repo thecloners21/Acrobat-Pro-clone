@@ -22,7 +22,8 @@ e protezione Ghostscript — usano il backend PHP quando disponibile.)*
 - **Organizza pagine**: riordino **drag & drop**, ruota (singola/tutte), duplica,
   elimina.
 - **Commenta/Annota**: testo, nota adesiva, evidenziatore, disegno libero, linea,
-  freccia, rettangolo, ellisse — con colore, spessore e opacità.
+  freccia, rettangolo, ellisse — con colore, spessore e opacità, **selezione e
+  spostamento**, **undo/redo**.
 - **Compila & Firma**: crea una firma (disegnata o digitata) e inseriscila;
   inserimento testo ovunque sul documento.
 - **Oscura (redazione)**: copri aree con riquadri neri appiattiti.

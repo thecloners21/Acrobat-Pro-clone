@@ -81,9 +81,11 @@ nuovi elementi *e* per quello selezionato. `Ctrl+Z` annulla l'ultima annotazione
 - Senza server l'app funziona comunque per apertura, modifica ed export.
 
 ## 10. Scorciatoie
-- `Ctrl/Cmd + Z` — annulla annotazione
+- `Ctrl/Cmd + Z` — annulla (undo)
+- `Ctrl/Cmd + Y` oppure `Ctrl/Cmd + Shift + Z` — ripeti (redo)
 - `Canc / Backspace` — elimina annotazione selezionata
 - `Invio` nel campo ricerca — risultato successivo (`Shift+Invio` precedente)
+- Doppio-uso pulsanti barra: **↶** annulla, **↷** ripeti, **🗑️** elimina selezione
 
 ## Limiti
 - La **redazione** è una copertura visiva, non una rimozione certificata del

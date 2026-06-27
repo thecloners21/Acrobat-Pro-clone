@@ -146,7 +146,7 @@ function elFor(a) {
   let n;
   switch (a.type) {
     case 'highlight':
-      n = rectEl(a.x, a.y, a.w, a.h); n.setAttribute('fill', C); n.setAttribute('opacity', 0.35); break;
+      n = rectEl(a.x, a.y, a.w, a.h); n.setAttribute('fill', C); n.setAttribute('fill-opacity', 0.35); n.style.mixBlendMode = 'multiply'; break;
     case 'redact':
       n = rectEl(a.x, a.y, a.w, a.h); n.setAttribute('fill', '#000'); break;
     case 'rect':
@@ -191,7 +191,8 @@ function elFor(a) {
   }
   n.setAttribute('data-an', a.id);
   n.setAttribute('opacity', op);
-  n.style.cursor = state.tool === 'select' ? 'move' : 'default';
+  n.style.pointerEvents = 'all';   // tutta l'area (anche interno forme non riempite) è cliccabile
+  n.style.cursor = state.tool === 'select' ? 'move' : 'crosshair';
   return n;
 }
 
@@ -227,6 +228,7 @@ function pt(rec, ev) {
   const p = rec.svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
   const q = p.matrixTransform(m); return { x: q.x, y: q.y };
 }
+function capture(rec, ev) { try { rec.svg.setPointerCapture(ev.pointerId); } catch {} }
 
 function bindTools(rec) {
   let drag = null;
@@ -242,7 +244,7 @@ function bindTools(rec) {
         state.selectedAnnot = { pageId: rec.plan.id, id };
         store.emit('selectAnnot');
         const a = annotsOf(rec.plan.id).find(x => x.id === id);
-        if (a) { drag = { a, ox: start.x, oy: start.y, moved: false }; rec.svg.setPointerCapture(ev.pointerId); }
+        if (a) { pushHistory(); drag = { a, ox: start.x, oy: start.y, moved: false }; capture(rec, ev); }
         redrawAll();
       } else { state.selectedAnnot = null; store.emit('selectAnnot'); redrawAll(); }
       return;
@@ -253,7 +255,7 @@ function bindTools(rec) {
     let a;
     if (tool === 'draw') a = makeAnnot('draw', { pts: [start], color: state.color, lineWidth: state.lineWidth });
     else if (tool === 'text') { a = makeAnnot('text', { x: start.x, y: start.y, size: state.fontSize, color: state.color, text: '', w: 240 }); commit(rec, a); editText(rec, a); return; }
-    else if (tool === 'note') { a = makeAnnot('note', { x: start.x, y: start.y, color: state.color, text: '' }); commit(rec, a); editNote(a); return; }
+    else if (tool === 'note') { a = makeAnnot('note', { x: start.x, y: start.y, color: state.color, text: '' }); commit(rec, a); editNote(rec, a); return; }
     else if (tool === 'sign' || tool === 'stamp') {
       if (!state.signature) { store.emit('needSignature'); return; }
       const w = 160, h = 70; a = makeAnnot('sign', { x: start.x - w / 2, y: start.y - h / 2, w, h, data: state.signature }); commit(rec, a); return;
@@ -262,7 +264,7 @@ function bindTools(rec) {
     else a = makeAnnot(tool, { x: start.x, y: start.y, w: 0, h: 0, color: state.color, lineWidth: state.lineWidth }); // rect/ellipse/highlight/redact
 
     drag = { a, creating: true, sx: start.x, sy: start.y };
-    rec.svg.setPointerCapture(ev.pointerId);
+    capture(rec, ev);
   });
 
   rec.svg.addEventListener('pointermove', (ev) => {
@@ -312,30 +314,34 @@ function previewLive(rec, a) {
   const n = elFor(a); n.setAttribute('data-an', '__live'); rec.svg.appendChild(n);
 }
 
-/* editor testo inline (textarea HTML temporanea sopra la pagina) */
-function editText(rec, a) {
+/* editor testo inline (textarea HTML temporanea sopra la pagina).
+   keepEmpty=true per le note (l'icona resta anche senza testo). */
+function inlineEditor(rec, a, { keepEmpty = false, atPt } = {}) {
+  const p = atPt || a;
   const ta = document.createElement('textarea');
   ta.className = 'an-edit'; ta.value = a.text || '';
-  const r = rec.svg.getBoundingClientRect();
-  // posiziona approssimato (rotazione 0); per pagine ruotate compare al centro
-  ta.style.left = (rec.wrap.offsetLeft + a.x * state.scale) + 'px';
-  ta.style.top = (rec.wrap.offsetTop + a.y * state.scale) + 'px';
-  ta.style.fontSize = (a.size * state.scale) + 'px';
-  ta.style.color = a.color;
-  viewerEl.appendChild(ta); ta.focus();
+  ta.style.left = (rec.wrap.offsetLeft + p.x * state.scale) + 'px';
+  ta.style.top = (rec.wrap.offsetTop + p.y * state.scale) + 'px';
+  ta.style.fontSize = ((a.size || 14) * state.scale) + 'px';
+  ta.style.color = a.color || '#000';
+  viewerEl.appendChild(ta);
+  let finished = false;
   const done = () => {
-    a.text = ta.value; ta.remove();
-    if (!a.text.trim()) { const l = annotsOf(rec.plan.id); const i = l.indexOf(a); if (i >= 0) l.splice(i, 1); }
+    if (finished) return; finished = true;
+    a.text = ta.value;
+    if (ta.parentNode) ta.parentNode.removeChild(ta);
+    if (!keepEmpty && !a.text.trim()) { const l = annotsOf(rec.plan.id); const i = l.indexOf(a); if (i >= 0) l.splice(i, 1); }
     redrawAnnots(rec); markDirty(); store.emit('touch');
   };
-  ta.addEventListener('blur', done);
-  ta.addEventListener('keydown', e => { if (e.key === 'Escape') ta.blur(); });
+  // ritarda focus + listener: così il click che ha creato la casella non scatena subito il blur
+  setTimeout(() => { ta.focus(); ta.select(); ta.addEventListener('blur', done); }, 80);
+  ta.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); ta.blur(); }
+  });
 }
-
-function editNote(a) {
-  const txt = prompt('Testo del commento:', a.text || '');
-  if (txt != null) { a.text = txt; markDirty(); redrawAll(); store.emit('touch'); }
-}
+function editText(rec, a) { inlineEditor(rec, a); }
+function editNote(rec, a) { inlineEditor(rec, a, { keepEmpty: true, atPt: { x: a.x + 22, y: a.y } }); }
 
 export function deleteSelected() {
   if (!state.selectedAnnot) return;
@@ -349,19 +355,32 @@ export function deleteSelected() {
 function onKey(e) {
   if (e.target.matches('input,textarea')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedAnnot) { e.preventDefault(); deleteSelected(); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 }
 
-/* ===================== UNDO (snapshot annotazioni) ===================== */
+/* ===================== UNDO / REDO (snapshot annotazioni) ===================== */
+let future = [];
 function pushHistory() {
   history.push(JSON.stringify(state.annots));
-  if (history.length > 60) history.shift();
+  if (history.length > 80) history.shift();
+  future = [];   // una nuova azione invalida il redo
 }
 export function undo() {
   if (!history.length) return;
+  future.push(JSON.stringify(state.annots));
   state.annots = JSON.parse(history.pop());
-  state.selectedAnnot = null; redrawAll(); store.emit('touch');
+  state.selectedAnnot = null; redrawAll(); markDirty(); store.emit('touch');
 }
+export function redo() {
+  if (!future.length) return;
+  history.push(JSON.stringify(state.annots));
+  state.annots = JSON.parse(future.pop());
+  state.selectedAnnot = null; redrawAll(); markDirty(); store.emit('touch');
+}
+export function canUndo() { return history.length > 0; }
+export function canRedo() { return future.length > 0; }
 
 export function redrawAll() { for (const rec of pages) { redrawAnnots(rec); drawSearch(rec); } }
 

@@ -44,9 +44,18 @@ function bindStore() {
 }
 
 function renderAll() {
-  $('#empty').style.display = state.pdf ? 'none' : 'flex';
-  $('#doc-name').textContent = state.fileName || '—';
-  if (!state.pdf) return;
+  const emp = $('#empty'); if (emp) emp.style.display = state.pdf ? 'none' : 'flex';
+  $('#doc-name').textContent = state.pdf ? (state.fileName || '—') : '—';
+  if (!state.pdf) {
+    // documento chiuso: ripulisci la UI senza bisogno di refresh
+    document.querySelectorAll('#viewer .page').forEach(n => n.remove());
+    $('#thumbs').innerHTML = '';
+    $('#status-page').textContent = '—';
+    $('#search-input').value = ''; $('#search-hits').textContent = '';
+    state.search = { query: '', matches: [], idx: -1 };
+    state.selectedAnnot = null;
+    return;
+  }
   viewer.rebuild(); thumbs.rebuild();
   updateZoom(); updateStatus(); reflectTool();
 }
@@ -94,6 +103,7 @@ function wireToolbar() {
   $('#opt-font').oninput = e => { state.fontSize = +e.target.value; applyToSelected('size', +e.target.value); };
   $('#opt-del').onclick = () => viewer.deleteSelected();
   $('#opt-undo').onclick = () => viewer.undo();
+  $('#opt-redo').onclick = () => viewer.redo();
 
   $('#zoom-in').onclick = () => guard(() => viewer.setScale(state.scale * 1.2));
   $('#zoom-out').onclick = () => guard(() => viewer.setScale(state.scale / 1.2));
@@ -151,7 +161,8 @@ const MENUS = {
     ['🗑️ Chiudi documento', closeDoc],
   ],
   edit: [
-    ['↶ Annulla', () => viewer.undo()],
+    ['↶ Annulla (Ctrl+Z)', () => viewer.undo()],
+    ['↷ Ripeti (Ctrl+Y)', () => viewer.redo()],
     ['🗑️ Elimina selezione', () => viewer.deleteSelected()],
     '—',
     ['🔎 Cerca…', () => $('#search-input').focus()],

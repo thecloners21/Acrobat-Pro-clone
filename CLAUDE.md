@@ -39,8 +39,17 @@ SQLite**, operazioni opzionali **Ghostscript**.
   al canvas ruotato. Gli eventi puntatore usano `svg.getScreenCTM().inverse()`
   → coordinate in punti **indipendenti dalla rotazione**. Gestisce creazione
   annotazioni per strumento, selezione/spostamento, editor testo inline
-  (textarea), **undo** (snapshot JSON di `state.annots`) e **ricerca** testo
+  (textarea), **undo/redo** (stack `history`/`future` di snapshot JSON di
+  `state.annots`; `Ctrl+Z` / `Ctrl+Y`/`Ctrl+Shift+Z`) e **ricerca** testo
   (`getTextContent`, evidenziazione per item).
+  Note di robustezza: le `.page` hanno `flex:0 0 auto` (altrimenti il flex-column
+  le collassa ad altezza 0 → "vista a fasce"); gli elementi annotazione hanno
+  `pointer-events:all` (selezione anche nell'interno delle forme non riempite);
+  l'evidenziatore usa `fill-opacity`+`mix-blend-mode:multiply` (non `opacity`,
+  che verrebbe sovrascritto); l'editor testo ritarda focus/blur di ~80ms (il clic
+  di creazione non deve auto-chiudere la casella); `setPointerCapture` è protetto
+  da try/catch. `closeDoc`/`renderAll` senza documento ripuliscono pagine,
+  miniature e barre (niente refresh manuale).
 - **`thumbs.js`**: miniature + organizzazione (riordino drag, ruota, duplica,
   elimina). Le operazioni strutturali chiamano `viewer.rebuild()`.
 - **`exporter.js`**: `buildPdf({withAnnots})` ricostruisce il PDF con pdf-lib
