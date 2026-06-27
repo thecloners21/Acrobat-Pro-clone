@@ -1,0 +1,4 @@
+# nega accesso diretto al database
+<FilesMatch "\.(sqlite|sqlite-journal)$">
+  Require all denied
+</FilesMatch>

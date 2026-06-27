@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acrobat Pro Clone · The Cloners</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23b30b00'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>A</text></svg>">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/vendor/pdf-lib.min.js"></script>
+</head>
+<body data-theme="dark">
+
+<!-- ===== TOP BAR ===== -->
+<header class="topbar">
+  <div class="brand"><span class="logo">A</span> Acrobat <b>Pro</b> <small>Clone</small></div>
+  <div class="menubar" id="menubar">
+    <button data-menu="file">File</button>
+    <button data-menu="edit">Modifica</button>
+    <button data-menu="pages">Pagine</button>
+    <button data-menu="comment">Commenta</button>
+    <button data-menu="tools">Strumenti</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="doc-name" id="doc-name">—</div>
+  <div class="spacer"></div>
+  <div class="top-actions">
+    <button id="btn-open" class="btn">📂 Apri</button>
+    <button id="btn-save" class="btn" title="Salva progetto sul server">💾 Salva</button>
+    <button id="btn-export" class="btn primary">⬇️ Esporta PDF</button>
+    <button id="btn-theme" class="btn icon" title="Tema">🌓</button>
+  </div>
+</header>
+
+<!-- ===== TOOLBAR STRUMENTI ===== -->
+<div class="toolbar" id="toolbar">
+  <div class="tgroup">
+    <button class="tool" data-tool="select" title="Seleziona/Sposta">▭</button>
+    <button class="tool" data-tool="hand" title="Mano (scorri)">✋</button>
+  </div>
+  <div class="sep"></div>
+  <div class="tgroup">
+    <button class="tool" data-tool="text" title="Testo">T</button>
+    <button class="tool" data-tool="note" title="Commento (nota)">💬</button>
+    <button class="tool" data-tool="highlight" title="Evidenzia">🖍️</button>
+    <button class="tool" data-tool="draw" title="Disegno libero">✏️</button>
+    <button class="tool" data-tool="line" title="Linea">／</button>
+    <button class="tool" data-tool="arrow" title="Freccia">➤</button>
+    <button class="tool" data-tool="rect" title="Rettangolo">▢</button>
+    <button class="tool" data-tool="ellipse" title="Ellisse">◯</button>
+    <button class="tool" data-tool="redact" title="Oscura (redazione)">▆</button>
+  </div>
+  <div class="sep"></div>
+  <div class="tgroup">
+    <button class="tool" id="btn-sign" title="Firma">✒️ Firma</button>
+  </div>
+  <div class="sep"></div>
+  <!-- opzioni contestuali -->
+  <div class="opts">
+    <label class="opt">Colore <input type="color" id="opt-color" value="#ff3b30"></label>
+    <label class="opt">Spessore <input type="range" id="opt-width" min="1" max="20" value="3"></label>
+    <label class="opt">Testo px <input type="number" id="opt-font" min="6" max="120" value="16" style="width:54px"></label>
+    <button class="btn small" id="opt-del" title="Elimina selezione">🗑️</button>
+    <button class="btn small" id="opt-undo" title="Annulla (Ctrl+Z)">↶</button>
+  </div>
+  <div class="spacer"></div>
+  <!-- zoom + ricerca -->
+  <div class="tgroup">
+    <input id="search-input" class="search" placeholder="Cerca nel documento…">
+    <button class="btn small" id="search-prev">▲</button>
+    <button class="btn small" id="search-next">▼</button>
+    <span class="hits" id="search-hits"></span>
+  </div>
+  <div class="sep"></div>
+  <div class="tgroup zoomg">
+    <button class="btn small" id="zoom-out">−</button>
+    <span id="zoom-val" class="zoom-val">125%</span>
+    <button class="btn small" id="zoom-in">+</button>
+    <button class="btn small" id="fit-width" title="Adatta larghezza">↔</button>
+    <button class="btn small" id="fit-page" title="Adatta pagina">⤢</button>
+  </div>
+</div>
+
+<!-- ===== WORKSPACE ===== -->
+<div class="workspace">
+  <!-- pannello sinistro: miniature/organizza -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <span>Miniature</span>
+      <div class="side-tools">
+        <button class="btn tiny" id="pg-rotL" title="Ruota pagina ←">↺</button>
+        <button class="btn tiny" id="pg-rotR" title="Ruota pagina →">↻</button>
+        <button class="btn tiny" id="pg-dup" title="Duplica pagina">⧉</button>
+        <button class="btn tiny" id="pg-del" title="Elimina pagina">🗑️</button>
+      </div>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </aside>
+
+  <!-- area documento -->
+  <main class="viewer" id="viewer">
+    <div class="empty" id="empty">
+      <div class="empty-card">
+        <h2>Apri un PDF per iniziare</h2>
+        <p>Trascina qui un file PDF oppure usa <b>Apri</b>. Puoi anche creare un PDF da immagini.</p>
+        <div class="empty-actions">
+          <button class="btn primary" id="empty-open">📂 Apri PDF</button>
+          <button class="btn" id="empty-img">🖼️ Immagini → PDF</button>
+          <button class="btn" id="empty-blank">📄 Nuovo vuoto</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="statusbar">
+  <span id="status-page">—</span>
+  <span class="spacer"></span>
+  <span id="status-msg">Pronto</span>
+</div>
+
+<!-- ===== MENU DROPDOWN ===== -->
+<div class="dropdown" id="dropdown"></div>
+
+<!-- ===== MODALE FIRMA ===== -->
+<div class="modal" id="sign-modal">
+  <div class="modal-box">
+    <h3>Crea firma</h3>
+    <canvas id="sign-pad" width="520" height="180"></canvas>
+    <div class="sign-row">
+      <input id="sign-type" placeholder="…oppure digita il tuo nome">
+      <button class="btn" id="sign-type-btn">Genera</button>
+      <label>Colore <input type="color" id="sign-color" value="#0b3d91"></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="sign-clear">Cancella</button>
+      <span class="spacer"></span>
+      <button class="btn" id="sign-cancel">Annulla</button>
+      <button class="btn primary" id="sign-apply">Applica</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODALE GENERICA (tool dialogs) ===== -->
+<div class="modal" id="dlg-modal">
+  <div class="modal-box" id="dlg-box"></div>
+</div>
+
+<!-- input file nascosti -->
+<input type="file" id="file-pdf" accept="application/pdf" hidden>
+<input type="file" id="file-merge" accept="application/pdf,image/*" multiple hidden>
+<input type="file" id="file-imgs" accept="image/*" multiple hidden>
+
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
